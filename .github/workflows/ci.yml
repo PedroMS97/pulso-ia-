@@ -38,12 +38,18 @@ jobs:
           --health-interval 5s --health-timeout 3s --health-retries 10
 
     # Só valores de teste; nenhum segredo real no CI.
+    # O banco `pulso_test` é criado pelo serviço (POSTGRES_DB). Com DATABASE_URL_TESTE definido,
+    # a suíte Postgres de painel.test.ts roda nele e a do e2e.test.ts roda em `pulso_test_e2e`
+    # (criado pelo `prisma migrate deploy` do próprio teste).
+    # TZ em UTC: cálculos de dia/semana/mês precisam usar America/Sao_Paulo explicitamente, não o
+    # fuso do servidor.
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://pulso:pulso@localhost:5432/pulso_test
+      DATABASE_URL_TESTE: postgresql://pulso:pulso@localhost:5432/pulso_test
       REDIS_URL: redis://localhost:6379
       WHATSAPP_MODO: simulador
-      TZ: America/Sao_Paulo
+      TZ: UTC
 
     steps:
       - uses: actions/checkout@v4
