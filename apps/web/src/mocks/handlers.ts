@@ -6,17 +6,33 @@ import { gerarMetodos, gerarRanking, gerarResumo, gerarSerie, gerarVendas, isoSP
  * Mock da API do painel (rotas /painel/*). Tokens de demonstração:
  *  - `/p/expirado`  -> 401 token_expirado
  *  - `/p/invalido`  -> 404 nao_encontrado
+ *  - `/p/usado`     -> 401 token_usado (sem abrir sessão)
  *  - `/p/comercio`  -> loja do tipo comercio
  *  - qualquer outro -> loja do tipo servico (com profissionais)
+ * Como na API real, o token é de uso único: abrir de novo o mesmo link responde `token_usado`
+ * e não mexe na sessão que já está no "cookie" (`estado.sessao`).
  */
 
 const CHAVE_SESSAO = 'pulso-mock-sessao';
+const CHAVE_USADOS = 'pulso-mock-tokens-usados';
 
 export interface EstadoMock {
   sessao: TipoLoja | null;
   vendas: VendaPainel[];
+  /** Tokens já trocados por sessão (uso único). */
+  tokensUsados: Set<string>;
   definirSessao(tipo: TipoLoja | null): void;
+  marcarUsado(token: string): void;
   reiniciar(): void;
+}
+
+function lerUsados(armazenamento: Storage | undefined): string[] {
+  try {
+    const lista: unknown = JSON.parse(armazenamento?.getItem(CHAVE_USADOS) ?? '[]');
+    return Array.isArray(lista) ? lista.filter((t): t is string => typeof t === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 export function criarEstadoMock(opcoes: { persistir?: boolean } = {}): EstadoMock {
@@ -25,14 +41,20 @@ export function criarEstadoMock(opcoes: { persistir?: boolean } = {}): EstadoMoc
   const estado: EstadoMock = {
     sessao: lida === 'comercio' || lida === 'servico' ? lida : null,
     vendas: [],
+    tokensUsados: new Set(lerUsados(armazenamento)),
     definirSessao(tipo) {
       estado.sessao = tipo;
       if (!armazenamento) return;
       if (tipo) armazenamento.setItem(CHAVE_SESSAO, tipo);
       else armazenamento.removeItem(CHAVE_SESSAO);
     },
+    marcarUsado(token) {
+      estado.tokensUsados.add(token);
+      armazenamento?.setItem(CHAVE_USADOS, JSON.stringify([...estado.tokensUsados]));
+    },
     reiniciar() {
       estado.sessao = null;
+      estado.tokensUsados.clear();
       estado.vendas = gerarVendas('servico');
     },
   };
@@ -60,6 +82,9 @@ export function criarHandlers(estado: EstadoMock, opcoes: { latenciaMs?: number 
       if (token === 'expirado') return erro(401, 'token_expirado', 'Este link expirou.');
       if (!token || token === 'invalido')
         return erro(404, 'nao_encontrado', 'Link não encontrado.');
+      if (token === 'usado' || estado.tokensUsados.has(token))
+        return erro(401, 'token_usado', 'Este link já foi usado.');
+      estado.marcarUsado(token);
       const tipo: TipoLoja = token === 'comercio' ? 'comercio' : 'servico';
       estado.definirSessao(tipo);
       estado.vendas = gerarVendas(tipo);

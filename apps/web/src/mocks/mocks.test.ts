@@ -71,6 +71,20 @@ describe('mock da API segue os schemas de @pulso/shared', () => {
     expect(erroRespostaSchema.parse(expirado.corpo).erro).toBe('token_expirado');
   });
 
+  it('token é de uso único: a segunda troca responde token_usado e mantém a sessão', async () => {
+    const trocar = () =>
+      chamar('/painel/sessao', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: 'unico' }),
+      });
+    expect((await trocar()).status).toBe(200);
+    const deNovo = await trocar();
+    expect(deNovo.status).toBe(401);
+    expect(erroRespostaSchema.parse(deNovo.corpo).erro).toBe('token_usado');
+    expect((await chamar('/painel/resumo?periodo=hoje')).status).toBe(200);
+  });
+
   it('os caminhos usados em api.ts são os de ROTAS_PAINEL', () => {
     expect(ROTAS_PAINEL.sessao.caminho).toBe('/painel/sessao');
     expect(ROTAS_PAINEL.resumo.caminho).toBe('/painel/resumo');
