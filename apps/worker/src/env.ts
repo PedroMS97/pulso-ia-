@@ -8,6 +8,13 @@ const envSchema = z.object({
   WHATSAPP_MODO: z.enum(['real', 'simulador']).default('simulador'),
   WHATSAPP_TOKEN: z.string().default(''),
   WHATSAPP_PHONE_NUMBER_ID: z.string().default(''),
+  /** Versão da Graph API usada no envio. */
+  WHATSAPP_GRAPH_VERSAO: z
+    .string()
+    .regex(/^v\d+\.\d+$/)
+    .default('v23.0'),
+  /** Intervalo do agendador de jobs (ms). */
+  AGENDADOR_INTERVALO_MS: z.coerce.number().int().min(5_000).default(60_000),
   ANTHROPIC_API_KEY: z.string().default(''),
   ANTHROPIC_MODELO: z.string().default('claude-haiku-5-5'),
 });
@@ -15,5 +22,9 @@ const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 export function carregarEnv(origem: NodeJS.ProcessEnv = process.env): Env {
-  return envSchema.parse(origem);
+  const env = envSchema.parse(origem);
+  if (env.WHATSAPP_MODO === 'real' && (!env.WHATSAPP_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID)) {
+    throw new Error('WHATSAPP_MODO=real exige WHATSAPP_TOKEN e WHATSAPP_PHONE_NUMBER_ID.');
+  }
+  return env;
 }
