@@ -1,0 +1,194 @@
+// Modelo de dados do Pulso — seção 4 de docs/mvp-spec.md.
+// Tabelas e colunas em snake_case no banco; modelos e campos em camelCase no código.
+// Dinheiro em centavos (Int). Datas em timestamptz.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TipoLoja {
+  comercio
+  servico
+
+  @@map("tipo_loja")
+}
+
+enum PapelUsuario {
+  dono
+
+  @@map("papel_usuario")
+}
+
+enum MetodoPagamento {
+  pix
+  cartao
+  dinheiro
+
+  @@map("metodo_pagamento")
+}
+
+enum OrigemVenda {
+  whatsapp
+  painel
+
+  @@map("origem_venda")
+}
+
+enum DirecaoMensagem {
+  entrada
+  saida
+
+  @@map("direcao_mensagem")
+}
+
+enum StatusMensagem {
+  recebida
+  processada
+  ignorada
+  erro
+  enviada
+  entregue
+  lida
+  falhou
+
+  @@map("status_mensagem")
+}
+
+enum TipoAlerta {
+  fechamento_diario
+  alerta_movimento
+  meta_atingida
+
+  @@map("tipo_alerta")
+}
+
+model Loja {
+  id                 String   @id @default(uuid()) @db.Uuid
+  nome               String
+  tipo               TipoLoja
+  metaMensalCentavos Int      @default(0) @map("meta_mensal_centavos")
+  /// HH:MM no fuso America/Sao_Paulo
+  horaFechamento     String   @default("20:00") @map("hora_fechamento") @db.VarChar(5)
+  /// 0 = domingo … 6 = sábado
+  diasFechados       Int[]    @default([]) @map("dias_fechados")
+  ativo              Boolean  @default(true)
+  criadoEm           DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  usuarios        Usuario[]
+  profissionais   Profissional[]
+  vendas          Venda[]
+  mensagens       Mensagem[]
+  tokensPainel    TokenPainel[]
+  alertasEnviados AlertaEnviado[]
+
+  @@map("lojas")
+}
+
+model Usuario {
+  id       String       @id @default(uuid()) @db.Uuid
+  lojaId   String       @map("loja_id") @db.Uuid
+  nome     String
+  /// E.164, ex.: +5511999998888. Identifica a loja de quem manda mensagem.
+  telefone String       @unique
+  papel    PapelUsuario @default(dono)
+  criadoEm DateTime     @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  loja Loja @relation(fields: [lojaId], references: [id], onDelete: Restrict)
+
+  @@index([lojaId])
+  @@map("usuarios")
+}
+
+model Profissional {
+  id          String  @id @default(uuid()) @db.Uuid
+  lojaId      String  @map("loja_id") @db.Uuid
+  nome        String
+  /// 0–100
+  comissaoPct Int     @default(0) @map("comissao_pct")
+  ativo       Boolean @default(true)
+
+  loja   Loja    @relation(fields: [lojaId], references: [id], onDelete: Restrict)
+  vendas Venda[]
+
+  @@index([lojaId])
+  @@map("profissionais")
+}
+
+model Venda {
+  id             String          @id @default(uuid()) @db.Uuid
+  lojaId         String          @map("loja_id") @db.Uuid
+  valorCentavos  Int             @map("valor_centavos")
+  metodo         MetodoPagamento
+  descricao      String
+  profissionalId String?         @map("profissional_id") @db.Uuid
+  origem         OrigemVenda
+  /// Mensagem que originou a venda. Único: uma mensagem gera no máximo uma venda.
+  mensagemId     String?         @unique @map("mensagem_id") @db.Uuid
+  registradaEm   DateTime        @default(now()) @map("registrada_em") @db.Timestamptz(6)
+  /// Exclusão lógica. Vendas nunca são apagadas.
+  excluidaEm     DateTime?       @map("excluida_em") @db.Timestamptz(6)
+
+  loja         Loja          @relation(fields: [lojaId], references: [id], onDelete: Restrict)
+  profissional Profissional? @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  mensagem     Mensagem?     @relation(fields: [mensagemId], references: [id], onDelete: Restrict)
+
+  @@index([lojaId, registradaEm])
+  @@index([profissionalId])
+  @@map("vendas")
+}
+
+model Mensagem {
+  id          String          @id @default(uuid()) @db.Uuid
+  /// Nulo quando o telefone não pertence a nenhuma loja.
+  lojaId      String?         @map("loja_id") @db.Uuid
+  direcao     DirecaoMensagem
+  /// Único: webhook repetido não processa a mesma mensagem duas vezes.
+  waMessageId String          @unique @map("wa_message_id")
+  telefone    String
+  corpo       String?
+  /// Tipo na Cloud API: text, template, audio, image…
+  tipo        String
+  status      StatusMensagem
+  criadoEm    DateTime        @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  loja  Loja?  @relation(fields: [lojaId], references: [id], onDelete: Restrict)
+  venda Venda?
+
+  @@index([lojaId, criadoEm])
+  @@index([telefone, criadoEm])
+  @@map("mensagens")
+}
+
+model TokenPainel {
+  id        String    @id @default(uuid()) @db.Uuid
+  lojaId    String    @map("loja_id") @db.Uuid
+  /// sha256 (hex) do token de 32 bytes; o token em claro nunca é gravado.
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiraEm  DateTime  @map("expira_em") @db.Timestamptz(6)
+  /// Uso único: preenchido quando o token vira sessão.
+  usadoEm   DateTime? @map("usado_em") @db.Timestamptz(6)
+
+  loja Loja @relation(fields: [lojaId], references: [id], onDelete: Restrict)
+
+  @@index([lojaId])
+  @@map("tokens_painel")
+}
+
+model AlertaEnviado {
+  id         String     @id @default(uuid()) @db.Uuid
+  lojaId     String     @map("loja_id") @db.Uuid
+  tipo       TipoAlerta
+  /// Ex.: "2026-11-02" (fechamento/alerta de movimento) ou "2026-11" (meta atingida).
+  referencia String
+  enviadoEm  DateTime   @default(now()) @map("enviado_em") @db.Timestamptz(6)
+
+  loja Loja @relation(fields: [lojaId], references: [id], onDelete: Restrict)
+
+  @@unique([lojaId, tipo, referencia])
+  @@map("alertas_enviados")
+}
