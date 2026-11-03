@@ -3,17 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f2f5fa" />
+    <meta name="description" content="Pulso: acompanhe as vendas da sua loja em um painel simples, direto do celular." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
-    <title>Pulso</title>
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      />
+    </noscript>
+    <title>Pulso - painel de vendas</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="mx-auto w-full max-w-md px-4 pt-5">
+        <p class="text-sm font-semibold text-primaria">Pulso</p>
+        <p class="mt-0.5 min-h-8 text-2xl font-bold tracking-tight text-slate-900">Painel de vendas</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
