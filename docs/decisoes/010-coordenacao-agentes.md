@@ -16,4 +16,8 @@
 O OpenCode não carrega os subagentes de `.claude/agents/`; o brief dele manda ler
 `.claude/agents/<agente>.md` como instruções. Ele usa o modelo da configuração local do OpenCode.
 
+**Atualização (2026-11-03):** o OpenCode não iniciou (`Database is not empty and has no session table`,
+banco local do OpenCode). A pedido do Pedro, os testes no OpenCode ficaram suspensos; a 07 e as
+correções passam a rodar no Claude até o OpenCode voltar.
+
 A verificação do coordenador (install, build, test, merge) não muda.
