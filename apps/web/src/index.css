@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --color-primaria: #2557e6;
+  --color-hoje: #ff5a4e;
+}
+
+html {
+  color-scheme: light;
+}
