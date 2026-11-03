@@ -28,7 +28,9 @@ describe('/p/:token', () => {
     });
     irPara('/p/segredo123');
     render(<App />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Studio Bela Vista' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Studio Bela Vista' }),
+    ).toBeVisible();
     expect(corpo).toEqual({ token: 'segredo123' });
     expect(credenciais).toBe('include');
     expect(window.location.pathname).toBe('/');
@@ -41,7 +43,9 @@ describe('/p/:token', () => {
     irPara('/p/expirado');
     render(<App />);
     const titulo = await screen.findByRole('heading', { level: 1, name: 'Este link expirou.' });
-    expect(textoDe(titulo.parentElement!)).toContain(TEXTO_EXPIRADO.replace('Este link expirou. ', ''));
+    expect(textoDe(titulo.parentElement!)).toContain(
+      TEXTO_EXPIRADO.replace('Este link expirou. ', ''),
+    );
     expect(screen.getByText('painel').tagName).toBe('STRONG');
     expect(window.location.pathname).toBe('/p/expirado');
   });
@@ -65,7 +69,9 @@ describe('/p/:token', () => {
     const botao = await screen.findByRole('button', { name: 'Tentar de novo' });
     falhar = false;
     await userEvent.click(botao);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Studio Bela Vista' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Studio Bela Vista' }),
+    ).toBeVisible();
   });
 });
 

@@ -32,7 +32,11 @@ export function Painel() {
         <h1 className="mt-0.5 min-h-8 text-2xl font-bold tracking-tight text-slate-900">
           {loja ? loja.nome : 'Painel de vendas'}
         </h1>
-        <div role="group" aria-label="Período" className="mt-4 grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-cartao">
+        <div
+          role="group"
+          aria-label="Período"
+          className="mt-4 grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-cartao"
+        >
           {PERIODOS.map((p) => (
             <button
               key={p}

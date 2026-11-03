@@ -154,7 +154,10 @@ export function Grafico({ serie, idBase }: { serie: SerieResposta; idBase: strin
         </li>
         {metaDiariaCentavos ? (
           <li className="flex items-center gap-1.5 tabular-nums">
-            <span aria-hidden="true" className="inline-block w-4 border-t-2 border-dashed border-slate-900" />
+            <span
+              aria-hidden="true"
+              className="inline-block w-4 border-t-2 border-dashed border-slate-900"
+            />
             Meta diária {formatarBRL(metaDiariaCentavos)}
           </li>
         ) : null}

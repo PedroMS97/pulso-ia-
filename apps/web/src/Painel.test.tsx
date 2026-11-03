@@ -16,7 +16,9 @@ describe('estados de carregando, vazio e erro', () => {
   it('mostra esqueletos enquanto carrega e depois os dados', async () => {
     abrirPainel();
     expect(screen.getAllByRole('status').length).toBeGreaterThan(3);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Studio Bela Vista' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Studio Bela Vista' }),
+    ).toBeVisible();
     expect(await screen.findByText('Ana Lima', { selector: 'p' })).toBeVisible();
     await waitFor(() => expect(screen.queryAllByRole('status')).toHaveLength(0));
   });
@@ -24,7 +26,12 @@ describe('estados de carregando, vazio e erro', () => {
   it('mostra "Nenhuma venda neste período ainda" quando não há vendas', async () => {
     server.use(
       http.get('*/painel/serie', () =>
-        HttpResponse.json({ periodo: 'hoje', granularidade: 'hora', pontos: [], metaDiariaCentavos: null }),
+        HttpResponse.json({
+          periodo: 'hoje',
+          granularidade: 'hora',
+          pontos: [],
+          metaDiariaCentavos: null,
+        }),
       ),
       http.get('*/painel/metodos', () =>
         HttpResponse.json({
@@ -44,14 +51,16 @@ describe('estados de carregando, vazio e erro', () => {
     );
     abrirPainel();
     await waitFor(() =>
-      expect(screen.getAllByText('Nenhuma venda neste período ainda').length).toBeGreaterThanOrEqual(3),
+      expect(
+        screen.getAllByText('Nenhuma venda neste período ainda').length,
+      ).toBeGreaterThanOrEqual(3),
     );
   });
 
   it('mostra erro com "Tentar de novo" e recupera ao clicar', async () => {
     let falhar = true;
     server.use(
-      http.get('*/painel/metodos', ({ request }) => {
+      http.get('*/painel/metodos', () => {
         if (falhar) {
           return HttpResponse.json(
             { erro: 'interno', mensagem: 'Erro ao carregar as formas de pagamento.' },
@@ -98,7 +107,9 @@ describe('tipo de loja', () => {
   it('comércio não mostra ranking por profissional e mostra a meta em %', async () => {
     abrirPainel('comercio');
     expect(await screen.findByText('Moda Centro')).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Ranking por profissional' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Ranking por profissional' }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('Faltas')).not.toBeInTheDocument();
     expect((await screen.findAllByText('Meta do mês')).length).toBeGreaterThan(0);
   });
@@ -145,7 +156,9 @@ describe('exclusão de lançamento', () => {
     const resumosAntes = ocorrencias('GET /painel/resumo');
     await userEvent.click(screen.getByRole('button', { name: 'Sim, excluir' }));
 
-    await waitFor(() => expect(screen.queryByRole('button', { name: ABRIR })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: ABRIR })).not.toBeInTheDocument(),
+    );
     expect(estadoMock.vendas).toHaveLength(7);
     expect(chamadas.some((c) => c.startsWith('DELETE /painel/vendas/'))).toBe(true);
     await waitFor(() => expect(ocorrencias('GET /painel/resumo')).toBeGreaterThan(resumosAntes));
@@ -155,7 +168,10 @@ describe('exclusão de lançamento', () => {
   it('mostra mensagem quando a exclusão falha e mantém a venda', async () => {
     server.use(
       http.delete('*/painel/vendas/:id', () =>
-        HttpResponse.json({ erro: 'interno', mensagem: 'Não deu para excluir agora.' }, { status: 500 }),
+        HttpResponse.json(
+          { erro: 'interno', mensagem: 'Não deu para excluir agora.' },
+          { status: 500 },
+        ),
       ),
     );
     abrirPainel();

@@ -8,13 +8,7 @@ import { useContext } from 'react';
 
 const METODO = { pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' } as const;
 
-function Linha({
-  venda,
-  aoExcluida,
-}: {
-  venda: VendaPainel;
-  aoExcluida: (id: string) => void;
-}) {
+function Linha({ venda, aoExcluida }: { venda: VendaPainel; aoExcluida: (id: string) => void }) {
   const { expirar } = useContext(SessaoContext);
   const [confirmando, setConfirmando] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
@@ -31,9 +25,7 @@ function Linha({
       aoExcluida(venda.id);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return expirar();
-      setErro(
-        e instanceof Error ? e.message : 'Não foi possível excluir a venda. Tente de novo.',
-      );
+      setErro(e instanceof Error ? e.message : 'Não foi possível excluir a venda. Tente de novo.');
       setExcluindo(false);
     }
   }
@@ -121,13 +113,7 @@ function Linha({
   );
 }
 
-export function BlocoLancamentos({
-  versao,
-  aoExcluir,
-}: {
-  versao: number;
-  aoExcluir: () => void;
-}) {
+export function BlocoLancamentos({ versao, aoExcluir }: { versao: number; aoExcluir: () => void }) {
   const vendas = useRecurso<VendasResposta>('vendas', (s) => buscarVendas(20, s), versao);
   const [removidas, setRemovidas] = useState<string[]>([]);
 

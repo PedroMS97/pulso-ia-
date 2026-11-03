@@ -69,7 +69,13 @@ function valorBase(i: number) {
 const META_DIARIA = 180_000;
 const META_MENSAL = 5_000_000;
 
-function ponto(rotulo: string, d: Date, total: number, atual: boolean, fechado: boolean): PontoSerie {
+function ponto(
+  rotulo: string,
+  d: Date,
+  total: number,
+  atual: boolean,
+  fechado: boolean,
+): PontoSerie {
   return {
     rotulo,
     inicio: isoSP(d),
