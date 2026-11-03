@@ -1,0 +1,22 @@
+# Finais de linha sempre LF no repositório e na worktree (inclusive no Windows).
+* text=auto eol=lf
+
+# Scripts de Windows continuam com CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.zip binary
+*.gz binary

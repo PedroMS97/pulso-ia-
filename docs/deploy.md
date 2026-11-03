@@ -49,7 +49,18 @@ Os arquivos são montados do host. No Windows/macOS, o hot reload usa polling (`
    banco do CI e `pnpm -r test`.
 2. `imagens`: build dos Dockerfiles de produção de api, worker e web (sem push), com cache do GHA.
 
-O CI usa só valores de teste. Nenhum segredo é necessário.
+O CI usa só valores de teste. Nenhum segredo é necessário. Roda com `TZ=UTC` (para pegar cálculo
+feito no fuso do servidor) e com `DATABASE_URL_TESTE` apontando para `pulso_test`, então as suítes
+Postgres de `painel.test.ts` e `e2e.test.ts` (esta em `pulso_test_e2e`) rodam lá. Para reproduzir
+localmente:
+
+```sh
+docker compose up -d db redis
+export TZ=UTC DATABASE_URL_TESTE=postgresql://pulso:pulso@localhost:5432/pulso_test
+pnpm -r build && pnpm -r test
+```
+
+O `prisma migrate deploy` de cada suíte cria o banco se ele não existir.
 
 ## Produção (VM única)
 
