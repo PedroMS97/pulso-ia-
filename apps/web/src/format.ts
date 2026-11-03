@@ -2,7 +2,10 @@
 export const FUSO = 'America/Sao_Paulo';
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-const decimal2 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const decimal2 = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 const decimal1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 const hora = new Intl.DateTimeFormat('pt-BR', {
   timeZone: FUSO,

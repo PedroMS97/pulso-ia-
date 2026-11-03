@@ -49,7 +49,6 @@ export function useRecurso<T>(
       });
     return () => controle.abort();
     // `buscar` é recriada a cada render; a identidade do pedido está em chave/versao/tentativa.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave, versao, tentativa]);
 
   const recarregar = () => {

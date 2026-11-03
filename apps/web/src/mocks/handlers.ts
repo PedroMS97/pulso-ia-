@@ -58,7 +58,8 @@ export function criarHandlers(estado: EstadoMock, opcoes: { latenciaMs?: number 
       await espera();
       const { token } = (await request.json()) as { token?: string };
       if (token === 'expirado') return erro(401, 'token_expirado', 'Este link expirou.');
-      if (!token || token === 'invalido') return erro(404, 'nao_encontrado', 'Link não encontrado.');
+      if (!token || token === 'invalido')
+        return erro(404, 'nao_encontrado', 'Link não encontrado.');
       const tipo: TipoLoja = token === 'comercio' ? 'comercio' : 'servico';
       estado.definirSessao(tipo);
       estado.vendas = gerarVendas(tipo);
