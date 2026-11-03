@@ -8,6 +8,9 @@ const app = await criarApp({
   producao: env.NODE_ENV === 'production',
   sessaoSegredo: env.SESSAO_SEGREDO,
   adminChave: env.ADMIN_CHAVE,
+  whatsappAppSecret: env.WHATSAPP_APP_SECRET,
+  whatsappVerifyToken: env.WHATSAPP_VERIFY_TOKEN,
+  redisUrl: env.REDIS_URL,
 });
 
 await app.listen({ port: env.API_PORTA, host: '0.0.0.0' });

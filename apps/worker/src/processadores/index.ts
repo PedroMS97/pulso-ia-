@@ -1,17 +1,26 @@
 import type { Job } from 'bullmq';
 import { FILAS, type NomeFila, type PayloadsFila } from '@pulso/shared';
+import type { Contexto } from './contexto.js';
+import { processarAlertaMovimento, processarFechamentoDiario } from './jobs.js';
+import { processarMensagemRecebida } from './mensagem.js';
 
-export type Processador<N extends NomeFila> = (job: Job<PayloadsFila[N]>) => Promise<void>;
+export type { Contexto } from './contexto.js';
 
-/** Implementação: tarefa 06 (whatsapp). Validar `job.data` com `SCHEMAS_FILA[nome]`. */
-export const processadores: { [N in NomeFila]: Processador<N> } = {
-  [FILAS.mensagemRecebida]: async () => {
-    throw new Error('mensagem-recebida: não implementado');
-  },
-  [FILAS.fechamentoDiario]: async () => {
-    throw new Error('fechamento-diario: não implementado');
-  },
-  [FILAS.alertaMovimento]: async () => {
-    throw new Error('alerta-movimento: não implementado');
-  },
-};
+export type Processador<N extends NomeFila> = (
+  job: Pick<Job<PayloadsFila[N]>, 'data'>,
+) => Promise<void>;
+
+/** Um processador por fila. Cada um valida `job.data` com o schema de `@pulso/shared/fila`. */
+export function criarProcessadores(ctx: Contexto): { [N in NomeFila]: Processador<N> } {
+  return {
+    [FILAS.mensagemRecebida]: async (job) => {
+      await processarMensagemRecebida(ctx, job.data);
+    },
+    [FILAS.fechamentoDiario]: async (job) => {
+      await processarFechamentoDiario(ctx, job.data);
+    },
+    [FILAS.alertaMovimento]: async (job) => {
+      await processarAlertaMovimento(ctx, job.data);
+    },
+  };
+}

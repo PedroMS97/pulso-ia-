@@ -7,8 +7,11 @@
  * - Cookie: `<lojaId>.<expiraEmMs>.<hmac>` assinado com HMAC-SHA256 (`SESSAO_SEGREDO`).
  *   Sem tabela de sessão: a validade está no próprio cookie (24 h a partir da troca).
  */
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { VALIDADE_PAINEL_MS } from '@pulso/shared';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+
+// Token do link: implementação em `@pulso/shared/servidor` (o worker também gera, no comando
+// `painel`). Reexportado aqui para manter os imports existentes da API.
+export { BYTES_TOKEN_PAINEL, gerarTokenPainel, hashTokenPainel } from '@pulso/shared/servidor';
 
 export interface SessaoPainel {
   lojaId: string;
@@ -16,31 +19,6 @@ export interface SessaoPainel {
 }
 
 export const NOME_COOKIE_SESSAO = 'pulso_sessao' as const;
-
-/** Bytes aleatórios do token do link do painel. */
-export const BYTES_TOKEN_PAINEL = 32;
-
-/** sha256 (hex, 64 caracteres) do token em claro. */
-export function hashTokenPainel(token: string): string {
-  return createHash('sha256').update(token, 'utf8').digest('hex');
-}
-
-/**
- * Gera um token novo para o link `https://<web>/p/<token>`.
- * Grave só `tokenHash` e `expiraEm` em `tokens_painel`; o `token` vai apenas na mensagem.
- */
-export function gerarTokenPainel(agora: Date = new Date()): {
-  token: string;
-  tokenHash: string;
-  expiraEm: Date;
-} {
-  const token = randomBytes(BYTES_TOKEN_PAINEL).toString('base64url');
-  return {
-    token,
-    tokenHash: hashTokenPainel(token),
-    expiraEm: new Date(agora.getTime() + VALIDADE_PAINEL_MS),
-  };
-}
 
 export interface ConfigSessao {
   /** Segredo do HMAC do cookie. */

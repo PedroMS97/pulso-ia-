@@ -4,6 +4,8 @@ import { rotasAdmin } from './rotas/admin/index.js';
 import { rotasDev } from './rotas/dev/index.js';
 import { criarDadosPainelPrisma, type DadosPainel } from './rotas/painel/dados.js';
 import { rotasPainel } from './rotas/painel/index.js';
+import { criarDadosWebhookPrisma, type DadosWebhook } from './rotas/webhooks/dados.js';
+import { criarFilaMensagensBullmq, type FilaMensagens } from './rotas/webhooks/fila.js';
 import { rotasWebhooks } from './rotas/webhooks/index.js';
 import { resolverSegredoSessao } from './sessao/index.js';
 
@@ -21,6 +23,15 @@ export interface OpcoesApp {
   dados?: DadosPainel & DadosAdmin;
   /** Relógio (padrão: `new Date()`). */
   agora?: () => Date;
+  /** WhatsApp: segredo do app (assinatura do webhook) e token de verificação. */
+  whatsappAppSecret?: string;
+  whatsappVerifyToken?: string;
+  /** Redis da fila (padrão `redis://localhost:6379`). Só conecta no primeiro enfileiramento. */
+  redisUrl?: string;
+  /** Acesso a dados do webhook (padrão: Prisma). */
+  dadosWebhook?: DadosWebhook;
+  /** Fila de mensagens recebidas (padrão: BullMQ). */
+  filaMensagens?: FilaMensagens;
 }
 
 /**
@@ -42,9 +53,22 @@ export async function criarApp(opcoes: OpcoesApp = {}): Promise<FastifyInstance>
       return { ...criarDadosPainelPrisma(prisma), ...criarDadosAdminPrisma(prisma) };
     })());
 
+  const dadosWebhook =
+    opcoes.dadosWebhook ?? criarDadosWebhookPrisma((await import('./db.js')).prisma);
+  const filaMensagens =
+    opcoes.filaMensagens ?? criarFilaMensagensBullmq(opcoes.redisUrl ?? 'redis://localhost:6379');
+  if (!opcoes.filaMensagens) app.addHook('onClose', () => filaMensagens.fechar());
+
   app.get('/saude', async () => ({ ok: true }));
 
-  await app.register(rotasWebhooks, { prefix: '/webhooks' });
+  await app.register(rotasWebhooks, {
+    prefix: '/webhooks',
+    dados: dadosWebhook,
+    fila: filaMensagens,
+    appSecret: opcoes.whatsappAppSecret ?? '',
+    verifyToken: opcoes.whatsappVerifyToken ?? '',
+    agora,
+  });
   await app.register(rotasPainel, {
     prefix: '/painel',
     dados,
@@ -56,7 +80,12 @@ export async function criarApp(opcoes: OpcoesApp = {}): Promise<FastifyInstance>
   });
   await app.register(rotasAdmin, { prefix: '/admin', dados, chave: opcoes.adminChave ?? '' });
   if (opcoes.simulador) {
-    await app.register(rotasDev, { prefix: '/dev' });
+    await app.register(rotasDev, {
+      prefix: '/dev',
+      dados: dadosWebhook,
+      fila: filaMensagens,
+      agora,
+    });
   }
 
   return app;

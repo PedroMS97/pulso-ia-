@@ -2,6 +2,7 @@
  * Formato dos jobs BullMQ entre apps/api (produtor) e apps/worker (consumidor).
  * O produtor valida o payload com o schema antes de enfileirar; o consumidor valida ao receber.
  * Cada job tem um `jobId` determinístico para o BullMQ descartar duplicados.
+ * O BullMQ rejeita `jobId` com `:` (fora do formato legado de 3 partes), então os ids usam `.`.
  */
 import { z } from 'zod';
 import { dataLocalSchema, telefoneE164Schema } from './tipos.js';
@@ -34,7 +35,11 @@ export const jobMensagemRecebidaSchema = z.object({
 });
 export type JobMensagemRecebida = z.infer<typeof jobMensagemRecebidaSchema>;
 
-export const idJobMensagemRecebida = (waMessageId: string): string => `msg:${waMessageId}`;
+/** Sem `:` (o BullMQ recusa); o `wa_message_id` da Meta não tem `:`, mas é saneado por garantia. */
+const semDoisPontos = (s: string): string => s.replaceAll(':', '_');
+
+export const idJobMensagemRecebida = (waMessageId: string): string =>
+  `msg.${semDoisPontos(waMessageId)}`;
 
 // ---------------------------------------------------------------------------
 // fechamento-diario — agendado para `hora_fechamento` de cada loja, em dias abertos.
@@ -48,7 +53,7 @@ export const jobFechamentoDiarioSchema = z.object({
 export type JobFechamentoDiario = z.infer<typeof jobFechamentoDiarioSchema>;
 
 export const idJobFechamentoDiario = (lojaId: string, data: string): string =>
-  `fechamento:${lojaId}:${data}`;
+  `fechamento.${lojaId}.${data}`;
 
 // ---------------------------------------------------------------------------
 // alerta-movimento — 15h em dias abertos, uma vez por dia por loja.
@@ -64,7 +69,7 @@ export const jobAlertaMovimentoSchema = z.object({
 export type JobAlertaMovimento = z.infer<typeof jobAlertaMovimentoSchema>;
 
 export const idJobAlertaMovimento = (lojaId: string, data: string): string =>
-  `alerta-movimento:${lojaId}:${data}`;
+  `alerta-movimento.${lojaId}.${data}`;
 
 /** Mapa fila → schema do payload. */
 export const SCHEMAS_FILA = {

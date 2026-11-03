@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { FILAS, SCHEMAS_FILA, idJobFechamentoDiario, jobMensagemRecebidaSchema } from './fila.js';
+import {
+  FILAS,
+  SCHEMAS_FILA,
+  idJobFechamentoDiario,
+  idJobMensagemRecebida,
+  jobMensagemRecebidaSchema,
+} from './fila.js';
 
 describe('fila', () => {
   it('nomes das filas', () => {
@@ -24,6 +30,11 @@ describe('fila', () => {
   });
 
   it('jobId determinístico', () => {
-    expect(idJobFechamentoDiario('l1', '2026-11-02')).toBe('fechamento:l1:2026-11-02');
+    expect(idJobFechamentoDiario('l1', '2026-11-02')).toBe('fechamento.l1.2026-11-02');
+  });
+
+  it('ids de job não têm `:` (o BullMQ recusa)', () => {
+    expect(idJobMensagemRecebida('wamid.ABC:1')).toBe('msg.wamid.ABC_1');
+    expect(idJobMensagemRecebida('wamid.ABC')).not.toContain(':');
   });
 });
