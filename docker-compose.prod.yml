@@ -1,0 +1,144 @@
+# Produção numa VM única: Caddy (HTTPS) na frente de api e web.
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+# Passo a passo completo em docs/deploy.md.
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-logs: &logs
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '3'
+
+services:
+  db:
+    <<: [*restart, *logs]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pulso}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-pulso}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    <<: [*restart, *logs]
+    image: redis:7-alpine
+    # AOF para não perder jobs agendados num restart.
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Roda `prisma migrate deploy` a cada deploy, antes da api subir.
+  migrate:
+    <<: *logs
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pulso}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pulso}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    <<: [*restart, *logs]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pulso}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pulso}
+      REDIS_URL: redis://redis:6379
+      WEB_URL: https://${DOMINIO:?defina DOMINIO no .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: [*restart, *logs]
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pulso}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pulso}
+      REDIS_URL: redis://redis:6379
+      WEB_URL: https://${DOMINIO}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  web:
+    <<: [*restart, *logs]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Vazio = mesma origem; o Caddy de borda manda /painel/* etc. para a api.
+        VITE_API_URL: ''
+
+  caddy:
+    <<: [*restart, *logs]
+    image: caddy:2-alpine
+    environment:
+      DOMINIO: ${DOMINIO}
+      ACME_EMAIL: ${ACME_EMAIL:?defina ACME_EMAIL no .env}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+
+  # Backup diário do Postgres com retenção de 7 dias (scripts/backup.sh).
+  backup:
+    <<: [*restart, *logs]
+    image: postgres:16-alpine
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-pulso}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-pulso}
+      BACKUP_DIR: /backups
+      BACKUP_RETENCAO_DIAS: ${BACKUP_RETENCAO_DIAS:-7}
+      BACKUP_HORA: ${BACKUP_HORA:-03:30}
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./scripts:/scripts:ro
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
+    entrypoint: ['sh', '/scripts/backup-agendador.sh']
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
+  caddy_data:
+  caddy_config:

@@ -1,4 +1,32 @@
-# Mínimo para desenvolvimento local (db e redis). api, worker e web ficam com a tarefa 04 (devops).
+# Ambiente local completo: `docker compose up` sobe db, redis, api, worker e web.
+# Abra o painel em http://localhost:8080 — o `proxy` serve web e api na mesma origem
+# (a API não tem CORS e o cookie de sessão é SameSite=Lax), igual à produção.
+# Código vem por bind mount (hot reload); dependências ficam em volumes do Docker,
+# instaladas pelo serviço `deps` na primeira subida.
+#
+# Para só banco e fila (rodando os apps no host): docker compose up -d db redis
+
+x-app: &app
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    NODE_ENV: development
+    DATABASE_URL: postgresql://pulso:pulso@db:5432/pulso
+    REDIS_URL: redis://redis:6379
+    WEB_URL: http://localhost:8080
+    WHATSAPP_MODO: ${WHATSAPP_MODO:-simulador}
+    # Bind mount no Windows/macOS não propaga eventos de arquivo; polling garante o reload.
+    CHOKIDAR_USEPOLLING: 'true'
+  volumes: &app-volumes
+    - .:/app
+    - nm_root:/app/node_modules
+    - nm_api:/app/apps/api/node_modules
+    - nm_worker:/app/apps/worker/node_modules
+    - nm_web:/app/apps/web/node_modules
+    - nm_shared:/app/packages/shared/node_modules
+    - pnpm_store:/pnpm/store
+
 services:
   db:
     image: postgres:16-alpine
@@ -26,5 +54,98 @@ services:
       timeout: 3s
       retries: 10
 
+  # Instala dependências (gera o client Prisma no postinstall) e compila shared.
+  deps:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: dev
+    image: pulso-dev
+    command: sh -c "pnpm install --frozen-lockfile --store-dir /pnpm/store && pnpm --filter @pulso/shared build"
+    restart: 'no'
+
+  # Recompila packages/shared ao salvar (api, worker e web importam o dist).
+  shared:
+    <<: *app
+    image: pulso-dev
+    command: pnpm --filter @pulso/shared exec tsc -p tsconfig.build.json --watch --preserveWatchOutput
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+
+  api:
+    <<: *app
+    image: pulso-dev
+    command: sh -c "pnpm --filter api prisma migrate deploy && pnpm --filter api dev"
+    ports:
+      - '3000:3000'
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *app
+    image: pulso-dev
+    command: pnpm --filter worker dev
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    image: pulso-dev
+    environment:
+      <<: *app-env
+      # Vazio = mesma origem; o `proxy` manda /painel/*, /admin/* etc. para a api.
+      VITE_API_URL: ''
+    command: pnpm --filter web dev --host 0.0.0.0
+    ports:
+      - '5173:5173'
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+
+  # Mesma origem no desenvolvimento: rotas da API → api:3000; o resto → Vite (com HMR).
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - '8080:8080'
+    configs:
+      - source: caddy_dev
+        target: /etc/caddy/Caddyfile
+    depends_on:
+      - api
+      - web
+
+configs:
+  caddy_dev:
+    content: |
+      {
+        admin off
+        auto_https off
+      }
+      :8080 {
+        @api path /webhooks/* /painel/* /admin/* /dev/* /saude
+        handle @api {
+          reverse_proxy api:3000
+        }
+        handle {
+          reverse_proxy web:5173
+        }
+      }
+
 volumes:
   pgdata:
+  pnpm_store:
+  nm_root:
+  nm_api:
+  nm_worker:
+  nm_web:
+  nm_shared:

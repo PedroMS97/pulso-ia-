@@ -1,0 +1,32 @@
+# Caddy de borda (produção). HTTPS automático via Let's Encrypt para {$DOMINIO}.
+# Requisitos: DNS do domínio apontando para a VM e portas 80/443 abertas.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMINIO} {
+	encode gzip zstd
+
+	# Rotas da API (webhook da Meta, painel, admin, saúde).
+	@api path /webhooks/* /painel/* /admin/* /saude
+	handle @api {
+		reverse_proxy api:3000
+	}
+
+	# Todo o resto é o painel (SPA estática, inclusive /p/<token>).
+	handle {
+		reverse_proxy web:80
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
