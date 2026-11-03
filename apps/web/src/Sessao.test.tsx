@@ -48,6 +48,56 @@ describe('/p/:token', () => {
     );
     expect(screen.getByText('painel').tagName).toBe('STRONG');
     expect(window.location.pathname).toBe('/p/expirado');
+    expect(screen.queryByText(/já foi usado/)).not.toBeInTheDocument();
+  });
+
+  it('token já usado com sessão válida no cookie abre o painel', async () => {
+    estadoMock.definirSessao('servico');
+    estadoMock.marcarUsado('segredo123');
+    irPara('/p/segredo123');
+    render(<App />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Studio Bela Vista' }),
+    ).toBeVisible();
+    expect(window.location.pathname).toBe('/');
+    expect(screen.queryByText(/expirou|já foi usado/)).not.toBeInTheDocument();
+  });
+
+  it('abrir de novo o mesmo link na mesma sessão abre o painel', async () => {
+    irPara('/p/reaberto');
+    const { unmount } = render(<App />);
+    await screen.findByRole('heading', { level: 1, name: 'Studio Bela Vista' });
+    unmount();
+    irPara('/p/reaberto');
+    render(<App />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Studio Bela Vista' }),
+    ).toBeVisible();
+  });
+
+  it('token já usado sem sessão mostra a tela de link já usado', async () => {
+    irPara('/p/usado');
+    render(<App />);
+    const titulo = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Este link já foi usado.',
+    });
+    expect(textoDe(titulo.parentElement!)).toContain(
+      'Mande painel no WhatsApp para receber um novo.',
+    );
+    expect(screen.getByText('painel').tagName).toBe('STRONG');
+    expect(screen.queryByText(/expirou/)).not.toBeInTheDocument();
+  });
+
+  it('token já usado e falha de rede ao conferir a sessão oferece tentar de novo', async () => {
+    server.use(
+      http.get('*/painel/resumo', () =>
+        HttpResponse.json({ erro: 'interno', mensagem: 'x' }, { status: 500 }),
+      ),
+    );
+    irPara('/p/usado');
+    render(<App />);
+    expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeVisible();
   });
 
   it('token desconhecido (404) também mostra link expirado', async () => {

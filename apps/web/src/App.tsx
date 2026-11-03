@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ApiError, trocarToken } from './api';
+import { ApiError, buscarResumo, trocarToken } from './api';
 import { Painel } from './Painel';
 import { SessaoContext } from './useRecurso';
 
-type Tela = 'trocando' | 'painel' | 'expirado' | 'falha';
+type Tela = 'trocando' | 'painel' | 'expirado' | 'usado' | 'falha';
 
 function Aviso({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -27,14 +27,46 @@ export function LinkExpirado() {
   );
 }
 
+export function LinkUsado() {
+  return (
+    <Aviso titulo="Este link já foi usado.">
+      <p>
+        Mande <strong>painel</strong> no WhatsApp para receber um novo.
+      </p>
+    </Aviso>
+  );
+}
+
+/** Link já usado sem sessão válida no cookie (ex.: navegador interno do WhatsApp). */
+class LinkJaUsado extends Error {}
+
+/**
+ * Troca o token pela sessão. O token é de uso único: abrir de novo o mesmo link responde
+ * `token_usado`. Aí a sessão do primeiro acesso pode continuar no cookie, então confere com
+ * `GET /painel/resumo` e só desiste se der 401.
+ */
+async function abrirSessao(token: string): Promise<void> {
+  try {
+    await trocarToken(token);
+  } catch (e) {
+    if (!(e instanceof ApiError && e.codigo === 'token_usado')) throw e;
+    try {
+      await buscarResumo('hoje');
+    } catch (e2) {
+      throw e2 instanceof ApiError && e2.status === 401 ? new LinkJaUsado() : e2;
+    }
+  }
+}
+
 // O token é de uso único e o StrictMode roda efeitos duas vezes em dev: compartilha a mesma chamada.
-const trocas = new Map<string, ReturnType<typeof trocarToken>>();
+const trocas = new Map<string, Promise<void>>();
 function trocarUmaVez(token: string) {
   let p = trocas.get(token);
   if (!p) {
-    p = trocarToken(token);
+    p = abrirSessao(token);
     trocas.set(token, p);
-    p.catch(() => trocas.delete(token));
+    // Depois de resolvida não precisa mais: um novo acesso ao mesmo link refaz a checagem.
+    p.catch(() => undefined).finally(() => trocas.delete(token));
   }
   return p;
 }
@@ -55,7 +87,9 @@ export function App() {
         if (vivo) setTela('painel');
       })
       .catch((e: unknown) => {
-        if (vivo) setTela(e instanceof ApiError && e.linkExpirado ? 'expirado' : 'falha');
+        if (!vivo) return;
+        if (e instanceof LinkJaUsado) setTela('usado');
+        else setTela(e instanceof ApiError && e.linkExpirado ? 'expirado' : 'falha');
       });
     return () => {
       vivo = false;
@@ -70,6 +104,7 @@ export function App() {
     );
   }
   if (tela === 'expirado') return <LinkExpirado />;
+  if (tela === 'usado') return <LinkUsado />;
   if (tela === 'falha') {
     return (
       <Aviso titulo="Não foi possível abrir o painel">
