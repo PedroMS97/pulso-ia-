@@ -83,11 +83,12 @@ export function criarDadosMemoria(): DadosMemoria {
     },
 
     async ultimasVendas(lojaId, limite) {
+      // Desempate pela ordem de chegada: posição no array = `sequencia` do Prisma (decisão 011).
+      // `reverse` + sort estável põe a mais nova primeiro entre as do mesmo instante.
       return vendas
         .filter((v) => v.lojaId === lojaId && v.excluidaEm === null)
-        .sort(
-          (a, b) => b.registradaEm.getTime() - a.registradaEm.getTime() || b.id.localeCompare(a.id),
-        )
+        .reverse()
+        .sort((a, b) => b.registradaEm.getTime() - a.registradaEm.getTime())
         .slice(0, limite)
         .map((v) => {
           const p = v.profissionalId ? profissionaisPorId.get(v.profissionalId) : undefined;

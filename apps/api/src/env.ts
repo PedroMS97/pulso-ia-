@@ -13,8 +13,26 @@ const envSchema = z.object({
   WHATSAPP_VERIFY_TOKEN: z.string().default(''),
 });
 
+/**
+ * R-04: em produção o modo do WhatsApp precisa ser explícito e real. O simulador troca o envio
+ * por log e expõe `/dev/*`; subir assim em produção ninguém perceberia.
+ */
+function exigirModoDeProducao(origem: NodeJS.ProcessEnv): void {
+  if (origem.NODE_ENV !== 'production') return;
+  if (!origem.WHATSAPP_MODO) {
+    throw new Error('NODE_ENV=production exige WHATSAPP_MODO=real definido explicitamente.');
+  }
+  if (origem.WHATSAPP_MODO === 'simulador') {
+    throw new Error(
+      'WHATSAPP_MODO=simulador não é permitido com NODE_ENV=production. Use WHATSAPP_MODO=real.',
+    );
+  }
+}
+
 export type Env = z.infer<typeof envSchema>;
 
 export function carregarEnv(origem: NodeJS.ProcessEnv = process.env): Env {
-  return envSchema.parse(origem);
+  exigirModoDeProducao(origem);
+  const env = envSchema.parse(origem);
+  return env;
 }

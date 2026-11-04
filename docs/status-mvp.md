@@ -61,7 +61,7 @@ Detalhes, arquivos e linhas em `docs/revisao-mvp.md`.
 - **R-04** Produção sobe em modo simulador se `WHATSAPP_MODO` não for definido.
 - **R-05** CI não roda a suíte contra Postgres (`DATABASE_URL_TESTE`) e usa `TZ` de São Paulo.
 - **R-06** Fechamento de um dia inteiro perdido não é recuperado nem gera alerta.
-- **R-07** Telefone `+55 24 98123-2947` nos testes e docs pode ser real: confirmar ou trocar.
+- **R-07** Telefone de exemplo (DDD 24) nos testes e docs podia ser real: trocado por `+55 11 98765-0001` na tarefa 08.
 - **R-08** Sessão do painel não pode ser revogada antes de 24 h (aceito para o piloto).
 
 **Sugestões:** R-09 token do painel no log do Caddy, R-10 "Venda avulsa" no topo do ranking,

@@ -2,7 +2,7 @@
  * Telefones no servidor: máscara para logs (seção 10) e variantes do 9º dígito no Brasil.
  */
 
-/** Mascara telefone para log: `+55 24 9****-2947`. Nunca logue o número completo. */
+/** Mascara telefone para log: `+55 11 9****-0001`. Nunca logue o número completo. */
 export function mascararTelefone(telefone: string): string {
   const d = telefone.replace(/\D/g, '');
   if (d.length < 8) return '****';
@@ -14,8 +14,8 @@ export function mascararTelefone(telefone: string): string {
 
 /**
  * Formas equivalentes de um celular brasileiro em E.164. A Meta pode entregar o `wa_id`
- * sem o 9º dígito (contas antigas: `+55 24 8123-2947`), enquanto o cadastro tem
- * `+55 24 98123-2947`. Devolve o próprio número primeiro e, se for celular BR, a outra forma.
+ * sem o 9º dígito (contas antigas: `+55 11 8765-0001`), enquanto o cadastro tem
+ * `+55 11 98765-0001`. Devolve o próprio número primeiro e, se for celular BR, a outra forma.
  */
 export function variantesTelefone(e164: string): string[] {
   const d = e164.replace(/\D/g, '');

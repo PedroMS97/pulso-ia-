@@ -61,7 +61,7 @@ function filaEmMemoria(): FilaMensagens & { jobs: Map<string, JobMensagemRecebid
   };
 }
 
-function payloadTexto(id: string, texto: string, from = '5524981232947') {
+function payloadTexto(id: string, texto: string, from = '5511987650001') {
   return {
     object: 'whatsapp_business_account',
     entry: [
@@ -150,14 +150,14 @@ describe('webhook do WhatsApp', () => {
     expect(dados.linhas).toHaveLength(1);
     expect(dados.linhas[0]).toMatchObject({
       waMessageId: 'wamid.B',
-      telefone: '+5524981232947',
+      telefone: '+5511987650001',
       corpo: 'corte 45 pix',
       tipo: 'text',
       status: 'recebida',
     });
     expect([...fila.jobs.values()][0]).toMatchObject({
       mensagemId: dados.linhas[0]!.id,
-      telefone: '+5524981232947',
+      telefone: '+5511987650001',
       corpo: 'corte 45 pix',
       recebidaEm: new Date(1762200000 * 1000).toISOString(),
     });
@@ -187,7 +187,7 @@ describe('webhook do WhatsApp', () => {
       id: 'x',
       direcao: 'saida',
       waMessageId: 'wamid.SAIDA',
-      telefone: '+5524981232947',
+      telefone: '+5511987650001',
       corpo: 'oi',
       tipo: 'text',
       status: 'enviada',
@@ -203,7 +203,7 @@ describe('webhook do WhatsApp', () => {
                 field: 'messages',
                 value: {
                   statuses: [
-                    { id: 'wamid.SAIDA', status: s, timestamp: '1', recipient_id: '5524981232947' },
+                    { id: 'wamid.SAIDA', status: s, timestamp: '1', recipient_id: '5511987650001' },
                   ],
                 },
               },
@@ -265,7 +265,7 @@ describe('simulador /dev', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/dev/mensagem',
-      payload: { telefone: '+5524981232947', texto: 'corte 45 pix', waMessageId: 'sim.1' },
+      payload: { telefone: '+5511987650001', texto: 'corte 45 pix', waMessageId: 'sim.1' },
     });
     expect(res.statusCode).toBe(202);
     expect(res.json()).toMatchObject({ waMessageId: 'sim.1', nova: true, enfileirada: true });
@@ -273,21 +273,21 @@ describe('simulador /dev', () => {
     await app.inject({
       method: 'POST',
       url: '/dev/mensagem',
-      payload: { telefone: '+5524981232947', texto: 'corte 45 pix', waMessageId: 'sim.1' },
+      payload: { telefone: '+5511987650001', texto: 'corte 45 pix', waMessageId: 'sim.1' },
     });
     expect(dados.linhas).toHaveLength(1);
     expect(fila.jobs.size).toBe(1);
 
     const conversa = await app.inject({
       method: 'GET',
-      url: '/dev/conversa?telefone=%2B5524981232947',
+      url: '/dev/conversa?telefone=%2B5511987650001',
     });
     expect(conversa.json().mensagens).toHaveLength(1);
 
     const invalido = await app.inject({
       method: 'POST',
       url: '/dev/mensagem',
-      payload: { telefone: '24981232947', texto: 'oi' },
+      payload: { telefone: '11987650001', texto: 'oi' },
     });
     expect(invalido.statusCode).toBe(400);
     await app.close();
@@ -302,7 +302,7 @@ describe('simulador /dev', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/dev/mensagem',
-      payload: { telefone: '+5524981232947', texto: 'oi' },
+      payload: { telefone: '+5511987650001', texto: 'oi' },
     });
     expect(res.statusCode).toBe(404);
     await app.close();
@@ -311,6 +311,6 @@ describe('simulador /dev', () => {
 
 describe('mascararTelefone', () => {
   it('mostra só DDD, primeiro dígito e os 4 últimos', () => {
-    expect(mascararTelefone('+5524981232947')).toBe('+55 24 9****-2947');
+    expect(mascararTelefone('+5511987650001')).toBe('+55 11 9****-0001');
   });
 });

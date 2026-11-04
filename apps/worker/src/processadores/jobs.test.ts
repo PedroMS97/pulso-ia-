@@ -86,7 +86,7 @@ describe('fechamento diário (relógio falso)', () => {
       lojaId: LOJA_ID,
       direcao: 'entrada',
       waMessageId: 'w1',
-      telefone: '+5524981232947',
+      telefone: '+5511987650001',
       corpo: 'x',
       tipo: 'text',
       status: 'processada',

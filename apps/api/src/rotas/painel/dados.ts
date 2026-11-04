@@ -108,7 +108,7 @@ export function criarDadosPainelPrisma(prisma: PrismaClient): DadosPainel {
     async ultimasVendas(lojaId, limite) {
       return prisma.venda.findMany({
         where: { lojaId, excluidaEm: null },
-        orderBy: [{ registradaEm: 'desc' }, { id: 'desc' }],
+        orderBy: [{ registradaEm: 'desc' }, { sequencia: 'desc' }],
         take: limite,
         select: {
           id: true,

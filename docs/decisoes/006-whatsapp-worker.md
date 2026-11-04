@@ -13,7 +13,7 @@
   - `gerarTokenPainel`, `hashTokenPainel`, `BYTES_TOKEN_PAINEL` — movidos de
     `apps/api/src/sessao` (que agora reexporta, sem mudar comportamento) para o worker gerar o
     link do comando `painel`; e `urlPainel(webUrl, token)`.
-  - `mascararTelefone` (`+55 24 9****-2947`) e `variantesTelefone` (com e sem o 9º dígito).
+  - `mascararTelefone` (`+55 11 9****-0001`) e `variantesTelefone` (com e sem o 9º dígito).
 - **`criarApp` (apps/api/src/app.ts)** ganhou `whatsappAppSecret`, `whatsappVerifyToken`,
   `redisUrl`, `dadosWebhook` e `filaMensagens`; `index.ts` passa as variáveis de ambiente.
 - **Rotas novas:** `GET/POST /webhooks/whatsapp`; no simulador, `POST /dev/mensagem`

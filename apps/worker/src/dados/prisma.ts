@@ -9,6 +9,7 @@ const lojaSelect = {
   horaFechamento: true,
   diasFechados: true,
   ativo: true,
+  criadoEm: true,
 } as const;
 
 const vendaSelect = {
@@ -104,7 +105,7 @@ export function criarRepositorioPrisma(prisma: PrismaClient): Repositorio {
     async ultimaVendaDesde(lojaId, desde) {
       return prisma.venda.findFirst({
         where: { lojaId, excluidaEm: null, registradaEm: { gte: desde } },
-        orderBy: [{ registradaEm: 'desc' }, { id: 'desc' }],
+        orderBy: [{ registradaEm: 'desc' }, { sequencia: 'desc' }],
         select: vendaSelect,
       });
     },
@@ -131,6 +132,10 @@ export function criarRepositorioPrisma(prisma: PrismaClient): Repositorio {
         if (violouUnico(e)) return false;
         throw e;
       }
+    },
+
+    async alertaRegistrado(lojaId, tipo, referencia) {
+      return (await prisma.alertaEnviado.count({ where: { lojaId, tipo, referencia } })) > 0;
     },
 
     async liberarAlerta(lojaId, tipo, referencia) {
