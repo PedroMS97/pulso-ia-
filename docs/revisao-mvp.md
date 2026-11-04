@@ -76,7 +76,7 @@ fechamento daquele dia não sai. Para 7 dias sem intervenção, vale um alerta (
 health check) quando um dia aberto termina sem linha `fechamento_diario` em `alertas_enviados`.
 
 **R-07 — Telefone usado nos testes e na documentação pode ser real.**
-`+55 24 98123-2947` em `apps/worker/src/testes/cenario.ts:16`, `packages/shared/src/servidor/telefone.ts:17`,
+O telefone de exemplo anterior (DDD 24, já substituído na tarefa 08) aparecia em `apps/worker/src/testes/cenario.ts:16`, `packages/shared/src/servidor/telefone.ts:17`,
 `docs/decisoes/006-whatsapp-worker.md` e vários testes. Se for de alguém, é dado pessoal no
 repositório (seção 10). *O que fazer:* confirmar que é fictício ou trocar por um número claramente
 fictício (o e2e novo usa `+55 11 98765-0001`).

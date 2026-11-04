@@ -132,6 +132,9 @@ model Venda {
   registradaEm   DateTime        @default(now()) @map("registrada_em") @db.Timestamptz(6)
   /// Exclusão lógica. Vendas nunca são apagadas.
   excluidaEm     DateTime?       @map("excluida_em") @db.Timestamptz(6)
+  /// Ordem de chegada (sequência do banco). Desempata vendas com o mesmo `registrada_em`:
+  /// o timestamp da Meta tem resolução de segundos (decisão 011).
+  sequencia      Int             @default(autoincrement())
 
   loja         Loja          @relation(fields: [lojaId], references: [id], onDelete: Restrict)
   profissional Profissional? @relation(fields: [profissionalId], references: [id], onDelete: Restrict)

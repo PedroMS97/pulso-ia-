@@ -118,8 +118,10 @@ export function criarRepositorioMemoria(
     },
 
     async ultimaVendaDesde(lojaId, desde) {
+      // Desempate pela ordem de chegada (posição no array = `sequencia` do Prisma).
       const lista = ativas(lojaId)
         .filter((v) => v.registradaEm >= desde)
+        .reverse()
         .sort((a, b) => b.registradaEm.getTime() - a.registradaEm.getTime());
       return lista[0] ? { ...lista[0] } : null;
     },
@@ -147,6 +149,12 @@ export function criarRepositorioMemoria(
       }
       estado.alertas.push({ lojaId, tipo, referencia, enviadoEm: agora });
       return true;
+    },
+
+    async alertaRegistrado(lojaId, tipo, referencia) {
+      return estado.alertas.some(
+        (a) => a.lojaId === lojaId && a.tipo === tipo && a.referencia === referencia,
+      );
     },
 
     async liberarAlerta(lojaId, tipo, referencia) {

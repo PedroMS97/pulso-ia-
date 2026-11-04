@@ -19,15 +19,15 @@ function resposta(status: number, corpo: unknown, headers: Record<string, string
 
 describe('cliente da Cloud API', () => {
   it('monta texto e template no formato da Meta', () => {
-    expect(corpoRequisicao('+5524981232947', { tipo: 'text', texto: 'oi' })).toEqual({
+    expect(corpoRequisicao('+5511987650001', { tipo: 'text', texto: 'oi' })).toEqual({
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
-      to: '5524981232947',
+      to: '5511987650001',
       type: 'text',
       text: { preview_url: false, body: 'oi' },
     });
     expect(
-      corpoRequisicao('+5524981232947', {
+      corpoRequisicao('+5511987650001', {
         tipo: 'template',
         template: { nome: 'pulso_alerta', idioma: 'pt_BR', corpo: ['a', 'b'] },
       }),
@@ -61,7 +61,7 @@ describe('cliente da Cloud API', () => {
         return resposta(200, { messages: [{ id: 'wamid.OK' }] });
       },
     });
-    await expect(enviador.enviar('+5524981232947', { tipo: 'text', texto: 'oi' })).resolves.toEqual(
+    await expect(enviador.enviar('+5511987650001', { tipo: 'text', texto: 'oi' })).resolves.toEqual(
       {
         waMessageId: 'wamid.OK',
       },
@@ -91,7 +91,7 @@ describe('cliente da Cloud API', () => {
         return resposta(200, { messages: [{ id: 'wamid.3' }] });
       },
     });
-    await expect(enviador.enviar('+5524981232947', { tipo: 'text', texto: 'x' })).resolves.toEqual({
+    await expect(enviador.enviar('+5511987650001', { tipo: 'text', texto: 'x' })).resolves.toEqual({
       waMessageId: 'wamid.3',
     });
     expect(n).toBe(3);
@@ -114,7 +114,7 @@ describe('cliente da Cloud API', () => {
       },
     });
     const erro = await permanente
-      .enviar('+5524981232947', { tipo: 'text', texto: 'x' })
+      .enviar('+5511987650001', { tipo: 'text', texto: 'x' })
       .catch((e) => e);
     expect(erro).toBeInstanceOf(ErroEnvio);
     expect(erro).toMatchObject({ status: 400, codigo: 131026, transitorio: false });
@@ -134,7 +134,7 @@ describe('cliente da Cloud API', () => {
       },
     });
     await expect(
-      sempre500.enviar('+5524981232947', { tipo: 'text', texto: 'x' }),
+      sempre500.enviar('+5511987650001', { tipo: 'text', texto: 'x' }),
     ).rejects.toThrow();
     expect(n).toBe(3);
   });
@@ -181,7 +181,7 @@ describe('janela de 24 h', () => {
         lojaId: 'L',
         direcao: 'entrada',
         waMessageId: 'w',
-        telefone: '+5524981232947',
+        telefone: '+5511987650001',
         corpo: 'oi',
         tipo: 'text',
         status: 'processada',
@@ -206,7 +206,7 @@ describe('janela de 24 h', () => {
   }
 
   const agora = new Date('2026-11-03T23:00:00Z');
-  const destino = { lojaId: 'L', telefone: '+5524981232947' };
+  const destino = { lojaId: 'L', telefone: '+5511987650001' };
 
   it('dentro da janela: texto livre', async () => {
     const g = gravador();

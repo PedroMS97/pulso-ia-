@@ -13,7 +13,7 @@ import { criarMensageiro } from '../whatsapp/mensageiro.js';
 
 export const LOJA_ID = '11111111-1111-4111-8111-111111111111';
 export const RAFA_ID = '22222222-2222-4222-8222-222222222222';
-export const TELEFONE = '+5524981232947';
+export const TELEFONE = '+5511987650001';
 
 export function lojaPadrao(extra: Partial<LojaWorker> = {}): LojaWorker {
   return {

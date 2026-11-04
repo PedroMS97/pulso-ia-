@@ -20,6 +20,8 @@ export interface LojaWorker {
   horaFechamento: string;
   diasFechados: number[];
   ativo: boolean;
+  /** Cadastro da loja (o Prisma sempre preenche; nos testes em memória é opcional). */
+  criadoEm?: Date;
 }
 
 export interface ProfissionalWorker {
@@ -92,6 +94,8 @@ export interface Repositorio {
     referencia: string,
     agora: Date,
   ): Promise<boolean>;
+  /** Já existe linha em `alertas_enviados` (loja, tipo, referência)? */
+  alertaRegistrado(lojaId: string, tipo: TipoAlerta, referencia: string): Promise<boolean>;
   /** Desfaz a reserva quando o envio falhou (o retry do job tenta de novo). */
   liberarAlerta(lojaId: string, tipo: TipoAlerta, referencia: string): Promise<void>;
   registrarSaida(s: NovaSaida): Promise<void>;

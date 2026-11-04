@@ -564,6 +564,19 @@ function suite(nome: string, criarAmbiente: () => Ambiente, prepararBanco?: () =
         ).toBe(400);
       });
 
+      it('últimas vendas no mesmo segundo: a que chegou por último vem primeiro (R-16)', async () => {
+        const { loja } = await criarLoja('A');
+        const instante = sp('2026-11-04T10:00:00');
+        const ids: string[] = [];
+        for (let i = 1; i <= 6; i++) {
+          ids.push(
+            await amb.inserirVenda(loja.id, { registradaEm: instante, valorCentavos: i * 100 }),
+          );
+        }
+        const lista = (await get('/painel/vendas', await abrirSessao(loja.id))).json();
+        expect(lista.vendas.map((v: { id: string }) => v.id)).toEqual([...ids].reverse());
+      });
+
       it('loja sem vendas: tudo zerado', async () => {
         const { loja } = await criarLoja('A', { metaMensalCentavos: 0 });
         const cookie = await abrirSessao(loja.id);

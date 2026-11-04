@@ -166,9 +166,9 @@ describe('mensagem recebida (simulador, ponta a ponta)', () => {
 
   it('acha a loja mesmo com o wa_id sem o 9º dígito', async () => {
     const c = cenario({ agora: TERCA_10H });
-    await c.receber('corte 45 pix', { telefone: '+552481232947' });
+    await c.receber('corte 45 pix', { telefone: '+551187650001' });
     expect(c.vendasAtivas()).toHaveLength(1);
-    expect(c.simulador.enviados[0]!.telefone).toBe('+552481232947');
+    expect(c.simulador.enviados[0]!.telefone).toBe('+551187650001');
   });
 
   it('meta atingida: avisa uma vez quando o mês cruza 100%', async () => {
