@@ -1,9 +1,9 @@
 # Status do MVP do Pulso
 
-**Data:** 2026-11-03 · **Branch:** `master` · Tarefas 01 a 07 integradas.
+**Data:** 2026-11-03 · **Branch:** `master` · Tarefas 01 a 07 e rodada de correção (08, 09, 10) integradas.
 
-`pnpm lint`, `pnpm -r build` e `pnpm -r test` passam: shared 134, api 40, worker 35 (+1 `it.fails`
-que prova o R-02), web 22. O teste de ponta a ponta (`apps/api/src/e2e.test.ts`) e uma execução
+`pnpm lint`, `pnpm -r build` e `pnpm -r test` passam: shared 134, api 46, worker 47, web 27
+(com `DATABASE_URL_TESTE` a suíte Postgres também roda, inclusive no CI). O teste de ponta a ponta (`apps/api/src/e2e.test.ts`) e uma execução
 manual com `docker compose up` confirmaram que **os números do painel batem com os das mensagens**.
 
 ## O que está pronto
@@ -55,19 +55,20 @@ Detalhes, arquivos e linhas em `docs/revisao-mvp.md`.
 - **R-01** Templates `pulso_fechamento_diario` e `pulso_alerta` não estão cadastrados na Meta. Sem
   eles o fechamento não chega fora da janela de 24 h.
 
-**Deveria corrigir antes do piloto**
-- **R-02** `desfazer` pode apagar a venda errada quando duas vendas caem no mesmo segundo.
-- **R-03** Abrir de novo o mesmo link do painel mostra "Este link expirou" mesmo com a sessão válida.
-- **R-04** Produção sobe em modo simulador se `WHATSAPP_MODO` não for definido.
-- **R-05** CI não roda a suíte contra Postgres (`DATABASE_URL_TESTE`) e usa `TZ` de São Paulo.
-- **R-06** Fechamento de um dia inteiro perdido não é recuperado nem gera alerta.
-- **R-07** Telefone de exemplo (DDD 24) nos testes e docs podia ser real: trocado por `+55 11 98765-0001` na tarefa 08.
-- **R-08** Sessão do painel não pode ser revogada antes de 24 h (aceito para o piloto).
+**Corrigido na rodada de correção** (decisão `docs/decisoes/011-correcoes-revisao.md`)
+- **R-02 / R-16** desempate por ordem de chegada (coluna nova `vendas.sequencia`, migração `20261103000000_vendas_sequencia`).
+- **R-03** reabrir o link usa a sessão existente; sem sessão, a tela diz "já foi usado".
+- **R-04** API e worker recusam subir em produção com simulador ou sem `WHATSAPP_MODO`.
+- **R-05** CI roda a suíte Postgres e em `TZ=UTC`.
+- **R-06** dia aberto sem fechamento gera log `error` (uma vez por loja/dia **por processo**: um restart repete o aviso).
+- **R-07** telefone de exemplo trocado por `+55 11 98765-0001`.
+- **R-15** `.gitattributes` com `eol=lf`.
+
+**Aceito para o piloto:** **R-08** sessão do painel não pode ser revogada antes de 24 h.
 
 **Sugestões:** R-09 token do painel no log do Caddy, R-10 "Venda avulsa" no topo do ranking,
 R-11 percentuais somando 100,1 %, R-12 casas decimais diferentes entre WhatsApp e painel,
-R-13 fechamento no dia do cadastro, R-14 rate limit em `/admin/*`, R-15 `.gitattributes` com
-`eol=lf`, R-16 ordem dos últimos lançamentos no mesmo segundo.
+R-13 fechamento no dia do cadastro, R-14 rate limit em `/admin/*`.
 
 ## O que falta para a primeira loja piloto
 
@@ -86,5 +87,4 @@ Depende de você (conta, aprovação ou gasto):
    mensagens que as regras não entendem recebem a ajuda.
 7. **Política de privacidade e termo de uso** simples para as lojas (seção 10 da spec), ainda não
    escritos.
-8. **Corrigir R-02 a R-07** (trabalho de código, sem custo).
-9. **Cadastrar as 2 lojas** com `POST /admin/lojas` e acompanhar 7 dias seguidos.
+8. **Cadastrar as 2 lojas** com `POST /admin/lojas` e acompanhar 7 dias seguidos.
