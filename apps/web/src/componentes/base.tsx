@@ -22,7 +22,7 @@ export function Cartao({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="rounded-3xl bg-white p-5 shadow-cartao">
+    <section aria-labelledby={id} className="h-full rounded-3xl bg-white p-5 shadow-cartao lg:p-6">
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <h2 id={id} className="text-base font-semibold text-slate-900">
           {titulo}

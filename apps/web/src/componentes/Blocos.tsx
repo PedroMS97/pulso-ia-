@@ -38,10 +38,14 @@ function Variacao({ pct, periodo }: { pct: number | null; periodo: Periodo }) {
 }
 
 function Kpi({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  // Abaixo de 375 px (celulares pequenos) vira linha: rótulo à esquerda, valor à direita.
+  // Acima disso, o valor encolhe com a largura do cartão (cqi) em vez de quebrar linha.
   return (
-    <div className="min-w-0 rounded-2xl bg-white p-3 shadow-cartao">
-      <dt className="text-xs text-slate-600">{rotulo}</dt>
-      <dd className="mt-1 text-lg font-bold text-slate-900 tabular-nums">{children}</dd>
+    <div className="@container flex min-w-0 flex-col justify-between rounded-2xl bg-white p-3 shadow-cartao max-[374px]:flex-row max-[374px]:items-center max-[374px]:gap-3 sm:p-4 lg:p-5">
+      <dt className="text-xs text-slate-600 sm:text-sm">{rotulo}</dt>
+      <dd className="mt-1 text-[min(1.125rem,18cqi)] font-bold whitespace-nowrap text-slate-900 tabular-nums max-[374px]:mt-0 max-[374px]:text-base sm:text-xl lg:text-2xl">
+        {children}
+      </dd>
     </div>
   );
 }
@@ -61,9 +65,9 @@ export function VisaoGeral({
       <Estados
         recurso={resumo}
         esqueleto={
-          <div className="space-y-3">
-            <Esqueleto className="h-36 rounded-3xl" />
-            <div className="grid grid-cols-3 gap-2">
+          <div className="space-y-3 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0">
+            <Esqueleto className="h-36 rounded-3xl lg:col-span-5" />
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:col-span-7 lg:gap-5">
               <Esqueleto className="h-20 rounded-2xl" />
               <Esqueleto className="h-20 rounded-2xl" />
               <Esqueleto className="h-20 rounded-2xl" />
@@ -72,10 +76,10 @@ export function VisaoGeral({
         }
       >
         {(r) => (
-          <>
-            <div className="rounded-3xl bg-primaria p-5 text-white shadow-cartao">
+          <div className="space-y-3 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0">
+            <div className="flex flex-col justify-center rounded-3xl bg-primaria p-5 text-white shadow-cartao sm:p-6 lg:col-span-5">
               <p className="text-sm font-medium text-white">Faturamento</p>
-              <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">
+              <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
                 {formatarBRL(r.faturamentoCentavos)}
               </p>
               {r.quantidade === 0 ? (
@@ -84,7 +88,7 @@ export function VisaoGeral({
                 <Variacao pct={r.variacaoFaturamentoPct} periodo={periodo} />
               )}
             </div>
-            <dl className="grid grid-cols-3 gap-2">
+            <dl className="grid grid-cols-3 gap-2 max-[374px]:grid-cols-1 sm:gap-3 lg:col-span-7 lg:gap-5">
               <Kpi rotulo={r.loja.tipo === 'servico' ? 'Atendimentos' : 'Vendas'}>
                 {r.quantidade}
               </Kpi>
@@ -101,7 +105,7 @@ export function VisaoGeral({
                 </Kpi>
               )}
             </dl>
-          </>
+          </div>
         )}
       </Estados>
     </section>
@@ -207,7 +211,14 @@ export function BlocoProfissionais({ periodo }: { periodo: Periodo }) {
               <li key={p.profissionalId ?? p.nome} className="flex items-center gap-3">
                 <Posicao n={i + 1} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-900">{p.nome}</p>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="min-w-0 truncate text-sm font-semibold text-slate-900">
+                      {p.nome}
+                    </p>
+                    <p className="shrink-0 text-sm font-bold text-slate-900 tabular-nums">
+                      {formatarBRL(p.totalCentavos)}
+                    </p>
+                  </div>
                   <p className="text-xs text-slate-600">
                     {p.quantidade} {p.quantidade === 1 ? 'atendimento' : 'atendimentos'}
                     {p.comissaoCentavos !== null ? (
@@ -218,9 +229,6 @@ export function BlocoProfissionais({ periodo }: { periodo: Periodo }) {
                     ) : null}
                   </p>
                 </div>
-                <p className="text-sm font-bold text-slate-900 tabular-nums">
-                  {formatarBRL(p.totalCentavos)}
-                </p>
               </li>
             ))}
           </ol>

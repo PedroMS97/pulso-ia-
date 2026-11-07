@@ -1,8 +1,11 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { SerieResposta } from '@pulso/shared';
 import { formatarBRL, formatarEixo } from '../format';
 
-const L = 340;
-const A = 200;
+/** Largura usada antes da primeira medição (e nos testes, sem ResizeObserver). */
+const L_PADRAO = 340;
+/** Espaço mínimo por rótulo do eixo X, em px. */
+const ESPACO_ROTULO = 32;
 const MARGEM = { e: 42, d: 8, t: 14, b: 26 };
 const COR_BARRA = '#2557E6';
 const COR_HOJE = '#FF5A4E';
@@ -32,7 +35,28 @@ export function descricaoSerie(serie: SerieResposta): string {
   return partes.join(' ');
 }
 
+/** Largura do elemento em px, acompanhando redimensionamentos (rotação, janela). */
+function useLargura<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [largura, setLargura] = useState(L_PADRAO);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const medir = (w: number) => {
+      if (w > 0) setLargura(Math.round(w));
+    };
+    medir(el.getBoundingClientRect().width);
+    const obs = new ResizeObserver(([e]) => medir(e?.contentRect.width ?? 0));
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return [ref, largura] as const;
+}
+
 export function Grafico({ serie, idBase }: { serie: SerieResposta; idBase: string }) {
+  const [ref, L] = useLargura<HTMLDivElement>();
+  // Em telas largas o gráfico cresce na largura, mas a altura sobe pouco: barras proporcionais.
+  const A = L < 480 ? 200 : L < 800 ? 240 : 260;
   const { pontos, metaDiariaCentavos } = serie;
   const n = pontos.length;
   const maxValor = Math.max(...pontos.map((p) => p.totalCentavos), metaDiariaCentavos ?? 0);
@@ -40,7 +64,8 @@ export function Grafico({ serie, idBase }: { serie: SerieResposta; idBase: strin
   const largura = L - MARGEM.e - MARGEM.d;
   const altura = A - MARGEM.t - MARGEM.b;
   const y = (v: number) => MARGEM.t + altura * (1 - v / teto);
-  const passo = n <= 9 ? 1 : n <= 16 ? 2 : Math.ceil(n / 6);
+  // Quantos rótulos cabem no eixo X nesta largura (no celular: ~9; no desktop, todos).
+  const passo = Math.max(1, Math.ceil(n / Math.max(6, Math.floor(largura / ESPACO_ROTULO))));
   const idxAtual = pontos.findIndex((p) => p.atual);
   const slot = largura / n;
   const larguraBarra = Math.min(slot * 0.66, 28);
@@ -48,12 +73,14 @@ export function Grafico({ serie, idBase }: { serie: SerieResposta; idBase: strin
   const unidade = serie.granularidade === 'hora' ? 'hora' : 'dia';
 
   return (
-    <div>
+    <div ref={ref}>
       <svg
         viewBox={`0 0 ${L} ${A}`}
         role="img"
         aria-labelledby={`${idBase}-t`}
         aria-describedby={`${idBase}-d`}
+        width={L}
+        height={A}
         className="block h-auto w-full"
       >
         <title id={`${idBase}-t`}>{`Faturamento por ${unidade}`}</title>

@@ -38,7 +38,7 @@ function Linha({ venda, aoExcluida }: { venda: VendaPainel; aoExcluida: (id: str
   }
 
   return (
-    <li className="py-3">
+    <li className="border-t border-slate-100 py-3 first:border-t-0 lg:[&:nth-child(2)]:border-t-0">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-slate-900">{venda.descricao}</p>
@@ -126,7 +126,7 @@ export function BlocoLancamentos({ versao, aoExcluir }: { versao: number; aoExcl
         textoVazio="Nenhuma venda registrada ainda"
       >
         {(d) => (
-          <ul className="divide-y divide-slate-100">
+          <ul className="lg:grid lg:grid-cols-2 lg:gap-x-10">
             {d.vendas
               .filter((v) => !removidas.includes(v.id))
               .map((v) => (
