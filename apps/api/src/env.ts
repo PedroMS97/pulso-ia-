@@ -8,9 +8,13 @@ const envSchema = z.object({
   WEB_URL: z.string().url().default('http://localhost:5173'),
   SESSAO_SEGREDO: z.string().default(''),
   ADMIN_CHAVE: z.string().default(''),
-  WHATSAPP_MODO: z.enum(['real', 'simulador']).default('simulador'),
+  /** real = Meta Cloud API; twilio = WhatsApp pelo Twilio (testes com o sandbox). */
+  WHATSAPP_MODO: z.enum(['real', 'simulador', 'twilio']).default('simulador'),
   WHATSAPP_APP_SECRET: z.string().default(''),
   WHATSAPP_VERIFY_TOKEN: z.string().default(''),
+  TWILIO_AUTH_TOKEN: z.string().default(''),
+  /** URL pública exata de /webhooks/twilio, igual à configurada no console do Twilio. */
+  TWILIO_WEBHOOK_URL: z.union([z.literal(''), z.string().url()]).default(''),
 });
 
 /**

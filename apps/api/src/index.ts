@@ -10,6 +10,8 @@ const app = await criarApp({
   adminChave: env.ADMIN_CHAVE,
   whatsappAppSecret: env.WHATSAPP_APP_SECRET,
   whatsappVerifyToken: env.WHATSAPP_VERIFY_TOKEN,
+  twilioAuthToken: env.TWILIO_AUTH_TOKEN,
+  twilioWebhookUrl: env.TWILIO_WEBHOOK_URL,
   redisUrl: env.REDIS_URL,
 });
 

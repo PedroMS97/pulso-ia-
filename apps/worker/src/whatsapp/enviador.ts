@@ -95,7 +95,7 @@ export function criarEnviadorCloudApi(opcoes: OpcoesCloudApi): Enviador {
   const tentativas = opcoes.tentativas ?? 4;
   const esperaBase = opcoes.esperaBaseMs ?? 500;
   const http = opcoes.fetch ?? fetch;
-  const dormir = opcoes.dormir ?? dormirPadrao;
+  const dormir = opcoes.dormir;
   const url = `https://graph.facebook.com/${opcoes.versaoGraph}/${opcoes.phoneNumberId}/messages`;
 
   async function tentar(corpo: Record<string, unknown>): Promise<{ waMessageId: string }> {
@@ -136,28 +136,52 @@ export function criarEnviadorCloudApi(opcoes: OpcoesCloudApi): Enviador {
   return {
     async enviar(telefone, conteudo) {
       const corpo = corpoRequisicao(telefone, conteudo);
-      for (let n = 1; ; n++) {
-        try {
-          return await tentar(corpo);
-        } catch (e) {
-          const erro = e as ErroEnvio;
-          if (!(erro instanceof ErroEnvio) || !erro.transitorio || n >= tentativas) throw erro;
-          const espera =
-            erro.retryAfterMs ?? esperaBase * 2 ** (n - 1) + Math.floor(Math.random() * esperaBase);
-          opcoes.log.warn(
-            {
-              telefone: mascararTelefone(telefone),
-              tentativa: n,
-              esperaMs: espera,
-              erro: erro.message,
-            },
-            'envio falhou, tentando de novo',
-          );
-          await dormir(espera);
-        }
-      }
+      return repetirEnvio(() => tentar(corpo), telefone, {
+        tentativas,
+        esperaBaseMs: esperaBase,
+        dormir,
+        log: opcoes.log,
+      });
     },
   };
+}
+
+/**
+ * Repete `tentar` enquanto o erro for transitório, com backoff exponencial (com jitter) ou o
+ * `Retry-After` do provedor. Usado pela Cloud API e pelo Twilio.
+ */
+export async function repetirEnvio<T>(
+  tentar: () => Promise<T>,
+  telefone: string,
+  opcoes: {
+    tentativas: number;
+    esperaBaseMs: number;
+    dormir?: (ms: number) => Promise<void>;
+    log: Log;
+  },
+): Promise<T> {
+  const dormir = opcoes.dormir ?? dormirPadrao;
+  for (let n = 1; ; n++) {
+    try {
+      return await tentar();
+    } catch (e) {
+      const erro = e as ErroEnvio;
+      if (!(erro instanceof ErroEnvio) || !erro.transitorio || n >= opcoes.tentativas) throw erro;
+      const espera =
+        erro.retryAfterMs ??
+        opcoes.esperaBaseMs * 2 ** (n - 1) + Math.floor(Math.random() * opcoes.esperaBaseMs);
+      opcoes.log.warn(
+        {
+          telefone: mascararTelefone(telefone),
+          tentativa: n,
+          esperaMs: espera,
+          erro: erro.message,
+        },
+        'envio falhou, tentando de novo',
+      );
+      await dormir(espera);
+    }
+  }
 }
 
 /**

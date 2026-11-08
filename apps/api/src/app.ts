@@ -6,7 +6,7 @@ import { criarDadosPainelPrisma, type DadosPainel } from './rotas/painel/dados.j
 import { rotasPainel } from './rotas/painel/index.js';
 import { criarDadosWebhookPrisma, type DadosWebhook } from './rotas/webhooks/dados.js';
 import { criarFilaMensagensBullmq, type FilaMensagens } from './rotas/webhooks/fila.js';
-import { rotasWebhooks } from './rotas/webhooks/index.js';
+import { rotasWebhookTwilio, rotasWebhooks } from './rotas/webhooks/index.js';
 import { resolverSegredoSessao } from './sessao/index.js';
 
 export interface OpcoesApp {
@@ -26,6 +26,9 @@ export interface OpcoesApp {
   /** WhatsApp: segredo do app (assinatura do webhook) e token de verificação. */
   whatsappAppSecret?: string;
   whatsappVerifyToken?: string;
+  /** Twilio (WHATSAPP_MODO=twilio): token que assina o webhook e a URL pública dele. */
+  twilioAuthToken?: string;
+  twilioWebhookUrl?: string;
   /** Redis da fila (padrão `redis://localhost:6379`). Só conecta no primeiro enfileiramento. */
   redisUrl?: string;
   /** Acesso a dados do webhook (padrão: Prisma). */
@@ -67,6 +70,14 @@ export async function criarApp(opcoes: OpcoesApp = {}): Promise<FastifyInstance>
     fila: filaMensagens,
     appSecret: opcoes.whatsappAppSecret ?? '',
     verifyToken: opcoes.whatsappVerifyToken ?? '',
+    agora,
+  });
+  await app.register(rotasWebhookTwilio, {
+    prefix: '/webhooks',
+    dados: dadosWebhook,
+    fila: filaMensagens,
+    authToken: opcoes.twilioAuthToken ?? '',
+    urlPublica: opcoes.twilioWebhookUrl ?? '',
     agora,
   });
   await app.register(rotasPainel, {

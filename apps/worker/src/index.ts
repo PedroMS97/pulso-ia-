@@ -9,6 +9,7 @@ import { criarLog, descreverErro } from './log.js';
 import { criarProcessadores } from './processadores/index.js';
 import { ErroEnvio, criarEnviadorCloudApi, criarEnviadorSimulador } from './whatsapp/enviador.js';
 import { criarMensageiro } from './whatsapp/mensageiro.js';
+import { criarEnviadorTwilio } from './whatsapp/twilio.js';
 
 const env = carregarEnv();
 const log = criarLog();
@@ -20,12 +21,22 @@ const agora = () => new Date();
 const enviador =
   env.WHATSAPP_MODO === 'simulador'
     ? criarEnviadorSimulador(log)
-    : criarEnviadorCloudApi({
-        token: env.WHATSAPP_TOKEN,
-        phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID,
-        versaoGraph: env.WHATSAPP_GRAPH_VERSAO,
-        log,
-      });
+    : env.WHATSAPP_MODO === 'twilio'
+      ? criarEnviadorTwilio({
+          accountSid: env.TWILIO_ACCOUNT_SID,
+          authToken: env.TWILIO_AUTH_TOKEN,
+          from: env.TWILIO_WHATSAPP_FROM,
+          ...(env.TWILIO_STATUS_CALLBACK_URL
+            ? { statusCallbackUrl: env.TWILIO_STATUS_CALLBACK_URL }
+            : {}),
+          log,
+        })
+      : criarEnviadorCloudApi({
+          token: env.WHATSAPP_TOKEN,
+          phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID,
+          versaoGraph: env.WHATSAPP_GRAPH_VERSAO,
+          log,
+        });
 
 const processadores = criarProcessadores({
   repo,

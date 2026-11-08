@@ -14,7 +14,8 @@ x-app: &app
     NODE_ENV: development
     DATABASE_URL: postgresql://pulso:pulso@db:5432/pulso
     REDIS_URL: redis://redis:6379
-    WEB_URL: http://localhost:8080
+    # Link do painel enviado no WhatsApp. Com túnel (Twilio/Meta), defina TUNEL_URL no .env.
+    WEB_URL: ${TUNEL_URL:-http://localhost:8080}
     WHATSAPP_MODO: ${WHATSAPP_MODO:-simulador}
     # Bind mount no Windows/macOS não propaga eventos de arquivo; polling garante o reload.
     CHOKIDAR_USEPOLLING: 'true'

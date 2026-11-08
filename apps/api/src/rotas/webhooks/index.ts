@@ -3,6 +3,7 @@ import type { DadosWebhook } from './dados.js';
 import type { FilaMensagens } from './fila.js';
 import { assinaturaValida, extrairEventos, webhookMetaSchema } from './meta.js';
 import { receberMensagem } from './receber.js';
+import { assinaturaTwilioValida, extrairEventoTwilio, lerFormulario } from './twilio.js';
 
 export interface OpcoesWebhooks {
   dados: DadosWebhook;
@@ -76,5 +77,69 @@ export const rotasWebhooks: FastifyPluginAsync<OpcoesWebhooks> = async (app, opc
     }
     for (const s of status) await opcoes.dados.atualizarStatusSaida(s);
     return reply.code(200).send({ ok: true });
+  });
+};
+
+export interface OpcoesWebhookTwilio {
+  dados: DadosWebhook;
+  fila: FilaMensagens;
+  /** TWILIO_AUTH_TOKEN. Vazio: todo POST é rejeitado. */
+  authToken: string;
+  /**
+   * URL pública exata configurada no Twilio (TWILIO_WEBHOOK_URL). A assinatura é calculada
+   * sobre ela; atrás de túnel + proxy o protocolo e o host vistos pela API podem diferir.
+   * Vazia: reconstrói a partir de `x-forwarded-proto`/`host`.
+   */
+  urlPublica: string;
+  agora: () => Date;
+}
+
+/** TwiML vazio: confirma sem o Twilio responder nada sozinho (quem responde é o worker). */
+const TWIML_VAZIO = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
+
+/**
+ * POST /webhooks/twilio — mensagens recebidas e status de entrega do WhatsApp pelo Twilio.
+ * Mesmo caminho da Meta depois de validar: grava (idempotente por MessageSid), enfileira e
+ * responde 200.
+ */
+export const rotasWebhookTwilio: FastifyPluginAsync<OpcoesWebhookTwilio> = async (app, opcoes) => {
+  app.addContentTypeParser(
+    'application/x-www-form-urlencoded',
+    { parseAs: 'string' },
+    (_req, corpo, feito) => {
+      feito(null, corpo);
+    },
+  );
+
+  if (!opcoes.authToken) {
+    app.log.warn('TWILIO_AUTH_TOKEN vazio: POST /webhooks/twilio vai rejeitar tudo');
+  }
+
+  app.post('/twilio', async (req, reply) => {
+    const params = lerFormulario(typeof req.body === 'string' ? req.body : '');
+    const proto = String(req.headers['x-forwarded-proto'] ?? req.protocol).split(',')[0];
+    const url = opcoes.urlPublica || `${proto}://${req.headers.host ?? ''}${req.url}`;
+    const cabecalho = req.headers['x-twilio-signature'];
+    if (
+      !assinaturaTwilioValida(
+        url,
+        params,
+        typeof cabecalho === 'string' ? cabecalho : undefined,
+        opcoes.authToken,
+      )
+    ) {
+      // A URL não é segredo e é a causa mais comum (TWILIO_WEBHOOK_URL diferente do console).
+      req.log.warn({ url }, 'webhook do Twilio com assinatura ausente ou inválida');
+      return reply
+        .code(401)
+        .send({ erro: 'assinatura_invalida', mensagem: 'Assinatura inválida.' });
+    }
+
+    const { mensagem, status } = extrairEventoTwilio(params, opcoes.agora());
+    if (mensagem) {
+      await receberMensagem(mensagem, { dados: opcoes.dados, fila: opcoes.fila, log: req.log });
+    }
+    if (status) await opcoes.dados.atualizarStatusSaida(status);
+    return reply.code(200).type('text/xml').send(TWIML_VAZIO);
   });
 };

@@ -47,3 +47,25 @@ describe('start do processo (R-04)', () => {
     expect(r.stderr).toMatch(/simulador não é permitido com NODE_ENV=production/);
   }, 40_000);
 });
+
+describe('carregarEnv (modo twilio)', () => {
+  const TWILIO = {
+    WHATSAPP_MODO: 'twilio',
+    TWILIO_ACCOUNT_SID: 'ACx',
+    TWILIO_AUTH_TOKEN: 't',
+    TWILIO_WHATSAPP_FROM: '+14155238886',
+  };
+
+  it('aceita com as três variáveis do Twilio', () => {
+    expect(carregarEnv({ ...BASE, ...TWILIO }).WHATSAPP_MODO).toBe('twilio');
+  });
+
+  it('recusa sem token ou sem remetente', () => {
+    expect(() => carregarEnv({ ...BASE, ...TWILIO, TWILIO_AUTH_TOKEN: '' })).toThrow(
+      /WHATSAPP_MODO=twilio exige/,
+    );
+    expect(() => carregarEnv({ ...BASE, ...TWILIO, TWILIO_WHATSAPP_FROM: '' })).toThrow(
+      /WHATSAPP_MODO=twilio exige/,
+    );
+  });
+});
